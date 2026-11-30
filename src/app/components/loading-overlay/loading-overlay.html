@@ -1,0 +1,9 @@
+@if (loading.cargando()) {
+  <div class="position-fixed top-0 start-0 w-100 h-100 d-flex flex-column justify-content-center align-items-center"
+       style="background-color: rgba(1, 55, 101, 0.55); z-index: 2000;">
+    <div class="bg-white p-4 rounded-3 shadow text-center">
+      <div class="spinner-border text-primary mb-2" role="status"></div>
+      <div class="fw-semibold text-dark">{{ loading.mensaje() }}</div>
+    </div>
+  </div>
+}

@@ -1,40 +1,78 @@
-<div class="container mt-5" *ngIf="comprobante">
-  <div class="card shadow border-0 mx-auto" style="max-width: 600px;">
-    <div class="card-header text-center bg-success text-white">
-      <h3 class="mb-0">Pago Exitoso</h3>
+@if (comprobante || compra) {
+  <div class="card shadow border-0 mx-auto" style="max-width: 680px;">
+    <div class="card-header text-center bg-success text-white py-3">
+      <h4 class="mb-0"><i class="bi bi-check-circle me-1"></i> Comprobante de Pago Oficial</h4>
     </div>
     <div class="card-body p-4">
       <div class="text-center mb-4">
-        <img src="https://www.corporacionlinares.cl/assets/img/logo-menu-principal.png" alt="Logo" style="max-height: 60px;">
-        <h5 class="mt-3 text-uppercase">{{ comprobante.municipalidad }}</h5>
-        <p class="text-muted">Comprobante de Pago Electrónico</p>
+        <img src="https://www.corporacionlinares.cl/assets/img/logo-menu-principal.png" alt="Linares" style="max-height: 55px;">
+        <h5 class="mt-2 fw-bold" style="color: #013765;">Ilustre Municipalidad de Linares</h5>
+        <p class="text-muted small mb-0">Permiso de Circulación — Documento generado desde BD</p>
       </div>
-      
-      <ul class="list-group list-group-flush mb-4 border">
+
+      <ul class="list-group list-group-flush mb-4 border rounded">
         <li class="list-group-item d-flex justify-content-between">
-          <strong>ID Transacción:</strong> <span>{{ comprobante.idTransaccion }}</span>
+          <strong>Folio:</strong> <span class="fw-bold text-primary">{{ comprobante?.folio || 'N/A' }}</span>
         </li>
         <li class="list-group-item d-flex justify-content-between">
-          <strong>Fecha de Pago:</strong> <span>{{ comprobante.fechaPago }}</span>
+          <strong>Fecha de Pago:</strong> <span>{{ (comprobante?.fecha_pago || compra?.fecha_creacion) | date:'dd/MM/yyyy HH:mm' }}</span>
         </li>
         <li class="list-group-item d-flex justify-content-between">
-          <strong>Patente:</strong> <span class="text-uppercase fw-bold">{{ comprobante.patente }}</span>
+          <strong>Modalidad:</strong> <span>{{ (compra?.modalidad || comprobante?.modalidad) === 'CUOTAS' ? 'En 2 Cuotas' : 'Pago Total' }}</span>
         </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <strong>RUT:</strong> <span>{{ comprobante.rutPropietario }}</span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between">
-          <strong>Estado:</strong> <span class="badge bg-success">{{ comprobante.estado }}</span>
-        </li>
+        @if (comprobante?.numero_cuota) {
+          <li class="list-group-item d-flex justify-content-between">
+            <strong>Cuota Pagada:</strong> <span class="badge bg-info text-dark">Cuota {{ comprobante.numero_cuota }}</span>
+          </li>
+        }
         <li class="list-group-item d-flex justify-content-between bg-light">
-          <strong>Monto Pagado:</strong> <span class="fw-bold fs-5 text-success">${{ comprobante.monto }}</span>
+          <strong>Monto Pagado:</strong>
+          <span class="fw-bold fs-5 text-success">${{ (comprobante?.monto_pagado || compra?.monto_pagado || 0) | number:'1.0-0' }}</span>
         </li>
+        @if (compra) {
+          <li class="list-group-item d-flex justify-content-between">
+            <strong>Total Compra:</strong> <span>${{ (compra.monto_total || 0) | number:'1.0-0' }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between">
+            <strong>Saldo Pendiente:</strong>
+            <span class="fw-bold" [class.text-danger]="compra.saldo_pendiente > 0" [class.text-success]="compra.saldo_pendiente === 0">
+              ${{ (compra.saldo_pendiente || 0) | number:'1.0-0' }}
+            </span>
+          </li>
+        }
       </ul>
-      
-      <div class="d-grid gap-2 d-md-flex justify-content-md-center d-print-none">
-        <button class="btn btn-outline-primary" (click)="imprimir()">Imprimir / Guardar PDF</button>
-        <a class="btn btn-primary" href="/">Volver al Inicio</a>
+
+      @if (compra?.detalles?.length) {
+        <h6 class="fw-bold text-secondary mb-2">Vehículos incluidos</h6>
+        <table class="table table-sm table-bordered mb-4">
+          <thead class="table-light">
+            <tr>
+              <th>Patente</th>
+              <th class="text-end">Valor Base</th>
+              <th class="text-end">Cargos</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of compra.detalles; track $index) {
+              <tr>
+                <td class="fw-bold">{{ d.patente_snapshot || d.patente }}</td>
+                <td class="text-end">${{ (d.valor_base_snapshot || d.valor_base || 0) | number:'1.0-0' }}</td>
+                <td class="text-end">${{ (d.cargos_snapshot || d.cargos || 0) | number:'1.0-0' }}</td>
+                <td class="text-end fw-bold">${{ (d.total_vehiculo_snapshot || d.total || 0) | number:'1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <div class="d-flex flex-wrap justify-content-center gap-2">
+        <button type="button" class="btn btn-danger" (click)="descargarPdf()">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Descargar Boleta PDF
+        </button>
+        <a class="btn btn-outline-primary" routerLink="/historial">Ir al Historial</a>
+        <a class="btn btn-primary" routerLink="/consulta">Nueva Consulta</a>
       </div>
     </div>
   </div>
-</div>
+}
