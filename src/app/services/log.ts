@@ -14,7 +14,7 @@ export interface RegistroLog {
 })
 export class LogService {
   private http = inject(HttpClient);
-  private readonly API_URL = 'http://localhost:8000/api';
+  private readonly API_URL = 'http://127.0.0.1:8000';
   historial: RegistroLog[] = [];
 
   private registrar(nivel: 'INFO' | 'WARN' | 'ERROR', operacion: string, contexto: string): void {
@@ -32,25 +32,16 @@ export class LogService {
     else console.info(texto);
   }
 
-  info(operacion: string, contexto: string): void {
-    this.registrar('INFO', operacion, contexto);
-  }
+  info(operacion: string, contexto: string): void { this.registrar('INFO', operacion, contexto); }
+  warn(operacion: string, contexto: string): void { this.registrar('WARN', operacion, contexto); }
+  error(operacion: string, contexto: string): void { this.registrar('ERROR', operacion, contexto); }
 
-  warn(operacion: string, contexto: string): void {
-    this.registrar('WARN', operacion, contexto);
-  }
-
-  error(operacion: string, contexto: string): void {
-    this.registrar('ERROR', operacion, contexto);
-  }
-
-  // Prueba ping/pong exigida como evidencia en la pauta
   probarPing(): Observable<any> {
-    this.info('PING', 'Consultando disponibilidad de API FastAPI...');
-    return this.http.get(`${this.API_URL}/ping`).pipe(
+    this.info('HEALTH', 'Verificando conexión con API FastAPI...');
+    return this.http.get(`${this.API_URL}/health`).pipe(
       tap({
-        next: (res: any) => this.info('PING', `Respuesta recibida: ${res?.message || 'pong'}`),
-        error: () => this.error('PING', 'No se pudo conectar con la API FastAPI')
+        next: (res: any) => this.info('HEALTH', `API operativa: ${JSON.stringify(res)}`),
+        error: () => this.error('HEALTH', 'No se pudo conectar con http://127.0.0.1:8000/health')
       })
     );
   }

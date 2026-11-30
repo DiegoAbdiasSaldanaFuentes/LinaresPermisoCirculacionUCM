@@ -1,1 +1,8 @@
-<p>alert-banner works!</p>
+@if (alert.alertaActual(); as a) {
+  <div class="container mt-3">
+    <div class="alert alert-{{ a.tipo }} alert-dismissible fade show shadow-sm mb-0" role="alert">
+      {{ a.texto }}
+      <button type="button" class="btn-close" aria-label="Cerrar" (click)="alert.cerrar()"></button>
+    </div>
+  </div>
+}

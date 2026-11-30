@@ -1,9 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { LoadingService } from '../../services/loading';
 
 @Component({
-  imports: [],
   selector: 'app-loading-overlay',
-  styleUrl: './loading-overlay.css',
+  standalone: true,
+  imports: [],
   templateUrl: './loading-overlay.html',
+  styleUrl: './loading-overlay.css'
 })
-export class LoadingOverlay {}
+export class LoadingOverlay {
+  loading = inject(LoadingService);
+}

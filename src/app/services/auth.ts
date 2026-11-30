@@ -1,8 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { LoginResponse, UsuarioSesion } from '../models/permiso';
+import { UsuarioSesion } from '../models/permiso';
 import { LogService } from './log';
+
+export interface AuthResponse {
+  access_token: string;
+  token_type?: string;
+  usuario: UsuarioSesion;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -10,9 +16,8 @@ import { LogService } from './log';
 export class AuthService {
   private http = inject(HttpClient);
   private log = inject(LogService);
-  private readonly API_URL = 'http://localhost:8000/api';
+  private readonly API_URL = 'http://127.0.0.1:8000';
 
-  // Solo guardamos la sesión activa en sessionStorage (las compras y pagos viven en la BD)
   usuarioActual = signal<UsuarioSesion | null>(this.leerUsuario());
 
   private leerUsuario(): UsuarioSesion | null {
@@ -20,37 +25,31 @@ export class AuthService {
     return raw ? JSON.parse(raw) : null;
   }
 
-  login(correo: string, password: string): Observable<LoginResponse> {
-    this.log.info('LOGIN', `Intento de inicio de sesión para ${correo}`);
-    return this.http.post<LoginResponse>(`${this.API_URL}/auth/login`, { correo, password }).pipe(
+  login(identificador: string, password: string): Observable<AuthResponse> {
+    this.log.info('LOGIN', `Intento de acceso para ${identificador}`);
+    return this.http.post<AuthResponse>(`${this.API_URL}/auth/login`, { identificador, password }).pipe(
       tap({
         next: (res) => {
-          sessionStorage.setItem('token_linares', res.token);
+          sessionStorage.setItem('token_linares', res.access_token);
           sessionStorage.setItem('usuario_linares', JSON.stringify(res.usuario));
           this.usuarioActual.set(res.usuario);
-          this.log.info('LOGIN', `Sesión iniciada correctamente: ${res.usuario.correo} (${res.usuario.rol})`);
+          this.log.info('LOGIN', `Acceso concedido: ${res.usuario.nombre} (${res.usuario.rol})`);
         },
-        error: () => {
-          this.log.error('LOGIN', `Credenciales rechazadas para ${correo}`);
-        }
+        error: () => this.log.error('LOGIN', `Acceso denegado para ${identificador}`)
       })
     );
   }
 
   logout(): void {
-    const correo = this.usuarioActual()?.correo || 'desconocido';
+    const nombre = this.usuarioActual()?.nombre || 'usuario';
     sessionStorage.removeItem('token_linares');
     sessionStorage.removeItem('usuario_linares');
     this.usuarioActual.set(null);
-    this.log.info('LOGOUT', `Sesión cerrada para ${correo}`);
-  }
-
-  obtenerToken(): string {
-    return sessionStorage.getItem('token_linares') || '';
+    this.log.info('LOGOUT', `Sesión cerrada por ${nombre}`);
   }
 
   estaAutenticado(): boolean {
-    return this.usuarioActual() !== null;
+    return this.usuarioActual() !== null && !!sessionStorage.getItem('token_linares');
   }
 
   esAdmin(): boolean {

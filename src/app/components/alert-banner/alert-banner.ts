@@ -1,9 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AlertService } from '../../services/alert';
 
 @Component({
-  imports: [],
   selector: 'app-alert-banner',
-  styleUrl: './alert-banner.css',
+  standalone: true,
+  imports: [],
   templateUrl: './alert-banner.html',
+  styleUrl: './alert-banner.css'
 })
-export class AlertBanner {}
+export class AlertBanner {
+  alert = inject(AlertService);
+}

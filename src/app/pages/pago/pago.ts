@@ -1,56 +1,75 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PermisoService } from '../../services/permiso';
-import { VehiculoPermiso, ComprobantePago } from '../../models/permiso';
+import { LoadingService } from '../../services/loading';
+import { AlertService } from '../../services/alert';
+import { LogService } from '../../services/log';
 
 @Component({
   selector: 'app-pago',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './pago.html'
 })
 export class PagoComponent implements OnInit {
+  private fb = inject(FormBuilder);
   private permisoService = inject(PermisoService);
+  private loading = inject(LoadingService);
+  private alert = inject(AlertService);
+  private log = inject(LogService);
   private router = inject(Router);
 
-  // El vehículo iniciará como null hasta recibir los datos de la consulta
-  vehiculo: VehiculoPermiso | null = null;
-  tarjeta = { numero: '', titular: '', vencimiento: '', cvv: '' };
+  cotizacion: any = null;
+  vehiculoIds: number[] = [];
+  periodo: number = 2026;
+  modalidad: 'TOTAL' | 'CUOTAS' = 'TOTAL';
+  procesando = false;
+
+  pagoForm = this.fb.group({
+    titular: ['', [Validators.required, Validators.minLength(3)]],
+    correoConfirmacion: ['', [Validators.required, Validators.email]],
+    aceptaTerminos: [false, Validators.requiredTrue]
+  });
 
   ngOnInit(): void {
-    // Captura el vehículo que seleccionó el usuario en la pantalla de consulta
-    const navegacion = window.history.state;
-    if (navegacion && navegacion.vehiculo) {
-      this.vehiculo = navegacion.vehiculo;
+    const state = window.history.state;
+    if (state && state.cotizacion && state.vehiculo_ids?.length) {
+      this.cotizacion = state.cotizacion;
+      this.vehiculoIds = state.vehiculo_ids;
+      this.periodo = state.periodo || 2026;
+      this.modalidad = state.modalidad || 'TOTAL';
     } else {
-      // Si el usuario intenta entrar a /pago directamente sin haber consultado, lo manda a la consulta
+      this.alert.advertencia('Primero selecciona y cotiza tus vehículos.');
       this.router.navigate(['/consulta']);
     }
   }
 
-  procesarPago(): void {
-    if (!this.vehiculo) return;
-
-    const nuevoComprobante: ComprobantePago = {
-      idTransaccion: 'TRX-' + Math.floor(100000 + Math.random() * 900000),
-      fechaPago: new Date().toLocaleString(),
-      patente: this.vehiculo.patente,
-      rutPropietario: this.vehiculo.rutPropietario,
-      monto: this.vehiculo.monto,
-      municipalidad: this.vehiculo.municipalidad,
-      estado: 'APROBADO'
-    };
-
-    // 1. Guarda el pago en el localStorage y actualiza el vehículo a PAGADO
-    const exito = this.permisoService.registrarPago(nuevoComprobante);
-
-    if (exito) {
-      // 2. Redirige al comprobante enviando el objeto de la transacción
-      this.router.navigate(['/comprobante'], { state: { comprobante: nuevoComprobante } });
-    } else {
-      alert('Ocurrió un error al procesar el pago en el sistema.');
+  confirmarPago(): void {
+    if (this.pagoForm.invalid || this.procesando) {
+      this.pagoForm.markAllAsTouched();
+      return;
     }
+
+    this.procesando = true;
+    this.loading.mostrar('Registrando compra y emitiendo comprobante...');
+    this.log.info('PAGO', `Confirmando compra (${this.modalidad}) para ${this.vehiculoIds.length} vehículo(s)`);
+
+    this.permisoService.crearCompra(this.periodo, this.vehiculoIds, this.modalidad).subscribe({
+      next: (compra) => {
+        this.procesando = false;
+        this.loading.ocultar();
+        this.log.info('PAGO', `Compra #${compra.id} registrada correctamente`);
+        this.alert.exito('Pago confirmado y guardado en la base de datos.');
+        this.router.navigate(['/comprobante'], { state: { compra } });
+      },
+      error: (err) => {
+        this.procesando = false;
+        this.loading.ocultar();
+        this.log.error('PAGO', `Error en pago: ${err?.error?.detail || 'Error de servidor'}`);
+        this.alert.error(err?.error?.detail || 'No se pudo procesar el pago (posible permiso duplicado).');
+      }
+    });
   }
 }

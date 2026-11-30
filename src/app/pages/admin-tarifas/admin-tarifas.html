@@ -1,1 +1,89 @@
-<p>admin-tarifas works!</p>
+@if (!auth.esAdmin()) {
+  <div class="alert alert-warning">Solo los usuarios con rol <strong>admin</strong> pueden administrar tarifas y cargos.</div>
+} @else {
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0" style="color: #013765;">Administración Municipal de Tarifas y Cargos</h3>
+    <button class="btn btn-outline-danger btn-sm" (click)="reiniciarDatosPrueba()">
+      <i class="bi bi-arrow-counterclockwise me-1"></i> Reiniciar Datos de Prueba
+    </button>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-header text-white fw-semibold" style="background-color: #013765;">Tarifas por Tipo de Vehículo</div>
+        <div class="card-body">
+          <form [formGroup]="tarifaForm" (ngSubmit)="guardarTarifa()" class="row g-2 mb-3">
+            <div class="col-4">
+              <input type="number" class="form-control form-control-sm" formControlName="periodo" placeholder="Año">
+            </div>
+            <div class="col-4">
+              <input type="text" class="form-control form-control-sm" formControlName="tipo_vehiculo" placeholder="Ej: SUV">
+            </div>
+            <div class="col-4">
+              <input type="number" class="form-control form-control-sm" formControlName="valor_base" placeholder="Valor CLP">
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary btn-sm w-100">Agregar Tarifa</button>
+            </div>
+          </form>
+
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr><th>Período</th><th>Tipo</th><th class="text-end">Valor Base</th></tr>
+            </thead>
+            <tbody>
+              @for (t of tarifas; track t.id) {
+                <tr>
+                  <td>{{ t.periodo }}</td>
+                  <td>{{ t.tipo_vehiculo }}</td>
+                  <td class="text-end fw-bold">${{ t.valor_base | number:'1.0-0' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-header text-white fw-semibold" style="background-color: #013765;">Cargos Adicionales</div>
+        <div class="card-body">
+          <form [formGroup]="cargoForm" (ngSubmit)="guardarCargo()" class="row g-2 mb-3">
+            <div class="col-12">
+              <input type="text" class="form-control form-control-sm" formControlName="descripcion" placeholder="Descripción del cargo">
+            </div>
+            <div class="col-6">
+              <select class="form-select form-select-sm" formControlName="tipo_calculo">
+                <option value="MONTO">Monto Fijo ($)</option>
+                <option value="PORCENTAJE">Porcentaje (%)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <input type="number" class="form-control form-control-sm" formControlName="valor" placeholder="Valor">
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary btn-sm w-100">Agregar Cargo</button>
+            </div>
+          </form>
+
+          <table class="table table-sm table-striped mb-0">
+            <thead>
+              <tr><th>Descripción</th><th>Tipo</th><th class="text-end">Valor</th></tr>
+            </thead>
+            <tbody>
+              @for (c of cargos; track c.id) {
+                <tr>
+                  <td>{{ c.descripcion }}</td>
+                  <td>{{ c.tipo_calculo }}</td>
+                  <td class="text-end fw-bold">{{ c.tipo_calculo === 'PORCENTAJE' ? c.valor + '%' : '$' + (c.valor | number:'1.0-0') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+}
