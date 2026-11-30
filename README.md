@@ -3,7 +3,7 @@
 **Evaluación Sumativa 3 (40%) — Programación Front-End**  
 **Carrera:** Ingeniería de Ejecución en Informática — Universidad Católica del Maule (UCM)  
 **Docente:** Pablo Vilches Valenzuela  
-**Integrantes:** Diego Abdías Saldaña Fuentes y Benjamín [Apellido]  
+**Integrantes:** Diego Saldaña y Benjamin Vasquez 
 **Fecha de entrega:** 30 de noviembre de 2026  
 
 ---
