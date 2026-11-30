@@ -14,6 +14,13 @@ export class HistorialComponent implements OnInit {
   pagos: ComprobantePago[] = [];
 
   ngOnInit() {
-    this.pagos = this.permisoService.obtenerHistorialPagos();
+    this.permisoService.obtenerHistorialPagos().subscribe({
+      next: (lista) => {
+        this.pagos = lista;
+      },
+      error: (err) => {
+        console.error('Error cargando historial:', err);
+      }
+    });
   }
 }

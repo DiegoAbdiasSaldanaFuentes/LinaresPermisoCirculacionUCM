@@ -18,6 +18,7 @@ export class ConsultaComponent {
   patenteBusqueda: string = '';
   vehiculoEncontrado: VehiculoPermiso | null = null;
   mensajeError: string = '';
+  cargando: boolean = false;
 
   buscarVehiculo() {
     this.mensajeError = '';
@@ -28,16 +29,24 @@ export class ConsultaComponent {
       return;
     }
 
-    const resultado = this.permisoService.buscarPorPatente(this.patenteBusqueda);
-    if (resultado) {
-      this.vehiculoEncontrado = resultado;
-    } else {
-      this.mensajeError = 'No se encontró ningún vehículo registrado con esa patente.';
-    }
+    this.cargando = true;
+    this.permisoService.buscarPorPatente(this.patenteBusqueda).subscribe({
+      next: (resultado) => {
+        this.cargando = false;
+        if (resultado) {
+          this.vehiculoEncontrado = resultado;
+        } else {
+          this.mensajeError = 'No se encontró ningún vehículo registrado con esa patente.';
+        }
+      },
+      error: () => {
+        this.cargando = false;
+        this.mensajeError = 'Error al consultar el vehículo en el servidor.';
+      }
+    });
   }
 
   irAlPago(vehiculo: VehiculoPermiso) {
-    // Envía el vehículo seleccionado hacia la pasarela de pago mediante state
     this.router.navigate(['/pago'], { state: { vehiculo } });
   }
 }
