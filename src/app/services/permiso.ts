@@ -1,71 +1,84 @@
-import { Injectable } from '@angular/core';
-import { VehiculoPermiso, ComprobantePago } from '../models/permiso';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
 export class PermisoService {
-  private readonly STORAGE_VEHICULOS = 'vehiculos_linares';
-  private readonly STORAGE_PAGOS = 'pagos_linares';
+  private http = inject(HttpClient);
+  private readonly API_URL = 'http://127.0.0.1:8000';
 
-  constructor() {
-    this.inicializarDatos();
+  // Municipalidad
+  obtenerMunicipalidad(): Observable<any> {
+    return this.http.get(`${this.API_URL}/municipalidad`);
   }
 
-  private getVehiculos(): VehiculoPermiso[] {
-    return JSON.parse(localStorage.getItem(this.STORAGE_VEHICULOS) || '[]');
+  // Vehículos y Clientes
+  obtenerVehiculos(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_URL}/vehiculos`);
   }
 
-  private setVehiculos(vehiculos: VehiculoPermiso[]): void {
-    localStorage.setItem(this.STORAGE_VEHICULOS, JSON.stringify(vehiculos));
+  buscarPorPatente(patente: string): Observable<any> {
+    return this.http.get(`${this.API_URL}/vehiculos/patente/${patente.trim().toUpperCase()}`);
   }
 
-  private getPagos(): ComprobantePago[] {
-    return JSON.parse(localStorage.getItem(this.STORAGE_PAGOS) || '[]');
+  registrarVehiculo(data: any): Observable<any> {
+    return this.http.post(`${this.API_URL}/vehiculos`, data);
   }
 
-  private setPagos(pagos: ComprobantePago[]): void {
-    localStorage.setItem(this.STORAGE_PAGOS, JSON.stringify(pagos));
+  obtenerClientesAdmin(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_URL}/admin/clientes`);
   }
 
-  inicializarDatos(): void {
-    if (this.getVehiculos().length === 0) {
-      const vehiculosIniciales: VehiculoPermiso[] = [
-        { patente: 'ABCD12', rutPropietario: '12345678-9', nombrePropietario: 'Juan Pérez', marca: 'Toyota', modelo: 'Yaris', anio: 2020, monto: 54200, estado: 'PENDIENTE', vigencia: 2026, municipalidad: 'Ilustre Municipalidad de Linares' },
-        { patente: 'XYZW99', rutPropietario: '98765432-1', nombrePropietario: 'María Gómez', marca: 'Chevrolet', modelo: 'Sail', anio: 2022, monto: 61500, estado: 'PENDIENTE', vigencia: 2026, municipalidad: 'Ilustre Municipalidad de Linares' }
-      ];
-      this.setVehiculos(vehiculosIniciales);
-    }
+  // Tarifas y Cargos
+  obtenerTarifas(periodo?: number): Observable<any[]> {
+    const url = periodo ? `${this.API_URL}/tarifas?periodo=${periodo}` : `${this.API_URL}/tarifas`;
+    return this.http.get<any[]>(url);
   }
 
-  buscarPorPatente(patente: string): VehiculoPermiso | null {
-    const vehiculos = this.getVehiculos();
-    const encontrado = vehiculos.find(v => v.patente.toUpperCase() === patente.toUpperCase());
-    return encontrado || null;
+  crearTarifa(data: any): Observable<any> {
+    return this.http.post(`${this.API_URL}/tarifas`, data);
   }
 
-  registrarPago(comprobante: ComprobantePago): boolean {
-    try {
-      const pagos = this.getPagos();
-      const vehiculos = this.getVehiculos();
-      
-      const index = vehiculos.findIndex(v => v.patente.toUpperCase() === comprobante.patente.toUpperCase());
-      if (index === -1) return false; 
-      
-      vehiculos[index].estado = 'PAGADO';
-      pagos.push(comprobante);
-
-      this.setVehiculos(vehiculos);
-      this.setPagos(pagos);
-      
-      return true;
-    } catch (e) {
-      console.error('Error al procesar el almacenamiento del pago', e);
-      return false;
-    }
+  obtenerCargos(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_URL}/cargos`);
   }
 
-  obtenerHistorialPagos(): ComprobantePago[] {
-    return this.getPagos();
+  crearCargo(data: any): Observable<any> {
+    return this.http.post(`${this.API_URL}/cargos`, data);
+  }
+
+  // Cotización, Compras y Cuotas
+  cotizar(periodo: number, vehiculo_ids: number[], modalidad: 'TOTAL' | 'CUOTAS'): Observable<any> {
+    return this.http.post(`${this.API_URL}/cotizar`, { periodo, vehiculo_ids, modalidad });
+  }
+
+  crearCompra(periodo: number, vehiculo_ids: number[], modalidad: 'TOTAL' | 'CUOTAS'): Observable<any> {
+    return this.http.post(`${this.API_URL}/compras`, { periodo, vehiculo_ids, modalidad });
+  }
+
+  obtenerCompras(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.API_URL}/compras`);
+  }
+
+  obtenerCompraPorId(compraId: number): Observable<any> {
+    return this.http.get(`${this.API_URL}/compras/${compraId}`);
+  }
+
+  pagarCuota(compraId: number, numeroCuota: number = 2): Observable<any> {
+    return this.http.post(`${this.API_URL}/compras/${compraId}/pagar-cuota`, { numero_cuota: numeroCuota });
+  }
+
+  // Comprobante PDF real desde BD
+  descargarComprobantePdf(comprobanteId: number): Observable<Blob> {
+    return this.http.get(`${this.API_URL}/comprobantes/${comprobanteId}/pdf`, {
+      responseType: 'blob'
+    });
+  }
+
+  // Reinicio de datos de prueba (Admin)
+  reiniciarSeedAdmin(forceReset: boolean = true): Observable<any> {
+    return this.http.post(`${this.API_URL}/admin/seed-reset`, { force_reset: forceReset });
   }
 }

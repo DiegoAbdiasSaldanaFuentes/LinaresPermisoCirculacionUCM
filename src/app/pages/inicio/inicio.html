@@ -1,13 +1,53 @@
-<div class="p-5 mb-4 bg-light rounded-3 border shadow-sm mt-4">
-  <div class="container-fluid py-5 text-center">
-    <img src="https://www.corporacionlinares.cl/assets/img/logo-menu-principal.png" alt="Logo" class="mb-4" style="max-height: 80px;">
-    <h1 class="display-5 fw-bold text-dark">Portal de Pagos de Permisos de Circulación</h1>
-    <p class="col-md-8 mx-auto fs-4 text-secondary">
-      Realiza el pago de tu permiso de circulación de forma rápida, segura y 100% online en la Ilustre Municipalidad de Linares.
-    </p>
-    <div class="d-flex justify-content-center gap-3 mt-4">
-      <a routerLink="/consulta" class="btn btn-primary btn-lg px-4">Consultar Patente</a>
-      <a routerLink="/historial" class="btn btn-outline-secondary btn-lg px-4">Ver Historial de Pagos</a>
-    </div>
+<div class="p-4 p-md-5 mb-4 bg-white rounded-3 border shadow-sm text-center">
+  <img src="https://www.corporacionlinares.cl/assets/img/logo-menu-principal.png"
+       alt="Ilustre Municipalidad de Linares" class="mb-3" style="max-height: 75px;">
+  <h1 class="fw-bold" style="color: #013765;">Portal de Permisos de Circulación</h1>
+  <p class="col-md-8 mx-auto text-secondary fs-5">
+    Consulta tus vehículos, cotiza en línea y paga tu permiso en una sola cuota o en dos cuotas de forma rápida y segura.
+  </p>
+
+  <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+    @if (auth.estaAutenticado()) {
+      <a routerLink="/consulta" class="btn btn-lg text-white px-4" style="background-color: #013765;">
+        <i class="bi bi-car-front me-1"></i> Ir a Permiso de Circulación
+      </a>
+      <a routerLink="/historial" class="btn btn-outline-primary btn-lg px-4">
+        <i class="bi bi-receipt me-1"></i> Historial y Cuotas
+      </a>
+    } @else {
+      <a routerLink="/login" class="btn btn-lg text-white px-4" style="background-color: #013765;">
+        <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar al Portal
+      </a>
+    }
+    <button type="button" class="btn btn-outline-secondary btn-lg px-3" (click)="probarConexionApi()">
+      <i class="bi bi-activity me-1"></i> Probar API
+    </button>
   </div>
 </div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold" style="color: #013765;"><i class="bi bi-card-checklist me-1"></i> Requisitos</h5>
+        <p class="text-muted small mb-0">Permiso anterior pagado, SOAP vigente y revisión técnica al día para cada vehículo registrado.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold" style="color: #013765;"><i class="bi bi-credit-card me-1"></i> Pago en 1 o 2 Cuotas</h5>
+        <p class="text-muted small mb-0">Puedes pagar uno o varios vehículos juntos en pago total o dividido en dos cuotas con boleta PDF.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold" style="color: #013765;"><i class="bi bi-geo-alt me-1"></i> Atención Municipal</h5>
+        <p class="text-muted small mb-0">Kurt Moller 391, Linares • Teléfono: +56 73 2 564600 • Lunes a viernes 08:30 a 14:00 hrs.</p>
+      </div>
+    </div>
+  </div>
+</div> 

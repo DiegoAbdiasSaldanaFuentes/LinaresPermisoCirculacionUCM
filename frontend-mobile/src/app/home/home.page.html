@@ -1,0 +1,114 @@
+﻿<ion-header class="ion-no-border">
+  <ion-toolbar class="linares-toolbar">
+    <ion-title>
+      <div class="brand">
+        <span>Linares Móvil</span>
+        <small>Permisos de Circulación</small>
+      </div>
+    </ion-title>
+    @if (usuario) {
+      <ion-buttons slot="end">
+        <ion-button class="tb-btn" (click)="cargarDatos()">Actualizar</ion-button>
+        <ion-button class="tb-btn tb-out" (click)="cerrarSesion()">Salir</ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="linares-content">
+  <div class="wrap">
+    @if (cargando) {
+      <div class="loader"><ion-spinner name="crescent"></ion-spinner><span>Cargando...</span></div>
+    }
+    @if (mensajeError) {
+      <div class="alert err">{{ mensajeError }}</div>
+    }
+    @if (mensajeExito) {
+      <div class="alert ok">{{ mensajeExito }}</div>
+    }
+
+    @if (!usuario) {
+      <ion-card class="card">
+        <div class="hero">
+          <div class="logo-box">
+            <img src="https://www.corporacionlinares.cl/assets/img/logo-menu-principal.png" alt="Linares">
+          </div>
+          <h1>Portal Móvil</h1>
+          <p>Ilustre Municipalidad de Linares</p>
+        </div>
+        <ion-card-content class="body-pad">
+          <form [formGroup]="loginForm" (ngSubmit)="ingresar()">
+            <ion-item lines="none" class="field">
+              <ion-input label="Correo o RUT" labelPlacement="stacked" formControlName="identificador" placeholder="juan.perez@correo.cl"></ion-input>
+            </ion-item>
+            <ion-item lines="none" class="field">
+              <ion-input label="Contraseña" labelPlacement="stacked" type="password" formControlName="password" placeholder="Cliente1234!"></ion-input>
+            </ion-item>
+            <ion-button expand="block" type="submit" class="btn-main">Ingresar</ion-button>
+          </form>
+          <div class="demo">Demo: <code>juan.perez&#64;correo.cl</code> / <code>Cliente1234!</code></div>
+        </ion-card-content>
+      </ion-card>
+    } @else {
+      <div class="user-card">
+        <div class="avatar">{{ (usuario.nombre || 'U').charAt(0).toUpperCase() }}</div>
+        <div class="u-info">
+          <h2>{{ usuario.nombre }}</h2>
+          <p>{{ usuario.correo }}</p>
+          <span class="chip">RUT: {{ usuario.rut }}</span>
+        </div>
+      </div>
+
+      <ion-segment class="seg" [value]="vista" (ionChange)="cambiarVista($event)">
+        <ion-segment-button value="vehiculos"><ion-label>Vehículos ({{ vehiculos.length }})</ion-label></ion-segment-button>
+        <ion-segment-button value="compras"><ion-label>Pagos y Saldos ({{ compras.length }})</ion-label></ion-segment-button>
+      </ion-segment>
+
+      @if (vista === 'vehiculos') {
+        @for (v of vehiculos; track v.id) {
+          <ion-card class="card">
+            <ion-card-content>
+              <div class="top">
+                <span class="plate">{{ v.patente }}</span>
+                <ion-badge [color]="v.estado_permiso === 'PAGADO' ? 'success' : (v.estado_permiso === 'PARCIALMENTE_PAGADO' ? 'warning' : 'danger')">
+                  {{ v.estado_permiso }}
+                </ion-badge>
+              </div>
+              <div class="title">{{ v.marca }} {{ v.modelo }}</div>
+              <div class="sub">Año {{ v.anio }} • {{ v.tipo }}</div>
+            </ion-card-content>
+          </ion-card>
+        } @empty {
+          <div class="empty">No tienes vehículos registrados.</div>
+        }
+      }
+
+      @if (vista === 'compras') {
+        @for (c of compras; track c.id) {
+          <ion-card class="card">
+            <ion-card-content>
+              <div class="top">
+                <div>
+                  <div class="title">Compra #{{ c.id }} — {{ c.periodo }}</div>
+                  <div class="sub">{{ c.modalidad === 'CUOTAS' ? 'En 2 Cuotas' : 'Pago Total' }}</div>
+                </div>
+                <ion-badge [color]="c.estado === 'PAGADO' ? 'success' : 'warning'">{{ c.estado }}</ion-badge>
+              </div>
+              <div class="grid3">
+                <div><small>Total</small><strong>${{ c.monto_total | number:'1.0-0' }}</strong></div>
+                <div><small>Pagado</small><strong class="ok-txt">${{ c.monto_pagado | number:'1.0-0' }}</strong></div>
+                <div><small>Saldo</small><strong [class.warn-txt]="c.saldo_pendiente > 0">${{ c.saldo_pendiente | number:'1.0-0' }}</strong></div>
+              </div>
+              @for (comp of (c.comprobantes || []); track comp.id) {
+                <ion-button size="small" class="btn-pdf" (click)="descargarPdf(comp)">PDF {{ comp.folio }}</ion-button>
+              }
+            </ion-card-content>
+          </ion-card>
+        } @empty {
+          <div class="empty">No hay compras registradas.</div>
+        }
+      }
+    }
+    <div class="foot">Ilustre Municipalidad de Linares • "Linares lo hacemos todos"</div>
+  </div>
+</ion-content>
